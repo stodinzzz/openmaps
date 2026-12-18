@@ -157,7 +157,7 @@ fun HomeScreen() {
                 )
             )
             LaunchedEffect(mapState) { vm.mapState = mapState }
-            MapScreen(mapState = mapState, route = vm.route)
+            MapScreen(mapState = mapState, route = vm.route, markers = vm.markers)
         }
 
         // --- Haut : search bar + avatar ---
