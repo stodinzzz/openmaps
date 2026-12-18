@@ -19,13 +19,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          packages: "platforms;android-37, build-tools;36.0.0, platform-tools"
-      - name: Hello
+      - name: Android SDK packages
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME" 2>/dev/null | head
-          echo hello
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort | tail -1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+      - name: Install Gradle 9.6.0
+        run: |
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-9.6.0-bin.zip
+          sudo unzip -q /tmp/gradle.zip -d /opt
+          echo "/opt/gradle-9.6.0/bin" >> "$GITHUB_PATH"
+      - name: Versions
+        run: |
+          gradle --version | head -8
+          ls "$ANDROID_HOME/platforms"
