@@ -19,7 +19,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: "platforms;android-37, build-tools;36.0.0, platform-tools"
       - name: Hello
         run: |
-          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" 2>/dev/null | head
           echo hello
