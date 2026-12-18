@@ -1,0 +1,37 @@
+name: Decode screenshots
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/screenshots/*.b64"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: decode-screenshots
+  cancel-in-progress: true
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decode base64 screenshots into jpg and push
+        run: |
+          set -e
+          shopt -s nullglob
+          files=(docs/screenshots/*.jpg.b64)
+          if [ ${#files[@]} -eq 0 ]; then echo "no b64"; exit 0; fi
+          for f in "${files[@]}"; do
+            base64 -d "$f" > "${f%.b64}"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.jpg
+          if git diff --cached --quiet; then echo "rien a changer"; else git commit -m "docs: ajout des captures d ecran jpg [skip ci]"; fi
+          git push
