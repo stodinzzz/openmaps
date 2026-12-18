@@ -51,6 +51,10 @@ class HomeViewModel(
     @Volatile
     var mapState: MapState? = null
 
+    /** Positions des résultats à afficher en markers sur la carte. */
+    val markers: List<Pair<Double, Double>>
+        get() = (results + categoryResults).map { it.latitude to it.longitude }
+
     fun onCameraMoved(lat: Double, lon: Double, zoom: Double) {
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
     }
