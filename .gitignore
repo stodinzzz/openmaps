@@ -1,9 +1,8 @@
-/.gradle
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+.idea/
+.gradle/
+build/
+app/build/
 *.iml
-.idea
-.DS_Store
+local.properties
+build.log
+diag.txt

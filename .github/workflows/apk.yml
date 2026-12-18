@@ -55,9 +55,21 @@ jobs:
           restore-keys: openmaps-debug-keystore-v1
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon -PciRunNumber=${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon -PciRunNumber=${{ github.run_number }} 2>&1 | tee build.log
+
+      - name: Save build log
+        if: always()
+        run: |
+          git config user.email "ci@openmaps.local"
+          git config user.name "ci"
+          git add build.log
+          git commit -m "build log [skip ci]" || true
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/stodinzzz/openmaps.git" HEAD:main || echo "push log echoue"
 
       - name: Publish nightly release
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
