@@ -6,18 +6,21 @@ import androidx.compose.ui.Modifier
 import com.stodinzzz.openmaps.core.map.MapStyles
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.base.BaseStyle
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
 fun MapScreen() {
-    MaplibreMap(
-        modifier = Modifier.fillMaxSize(),
+    val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(MapStyles.DARK),
-        cameraPosition = CameraPosition(
-            target = Position(4.8357, 43.6108),
+        initialCameraPosition = CameraPosition(
+            target = Position(longitude = 4.8357, latitude = 43.6108),
             zoom = 12.0
         )
-    ) {
-    }
+    )
+    MaplibreMap(
+        modifier = Modifier.fillMaxSize(),
+        state = mapState
+    )
 }
