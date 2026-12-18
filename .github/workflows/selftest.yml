@@ -5,15 +5,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: write
 
 jobs:
   hello:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Hello
         run: |
           echo hello
-          uname -a
-          node --version
-          df -h / | tail -1
+          git log --oneline -1
