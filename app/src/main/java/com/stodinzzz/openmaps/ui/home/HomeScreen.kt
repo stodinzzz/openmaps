@@ -53,6 +53,8 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -137,7 +139,7 @@ fun HomeScreen() {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val vm = remember(dark) {
-        HomeViewModel(historyStore = HistoryStore(context))
+        HomeViewModel(historyStore = HistoryStore(context), favoritesStore = FavoritesStore(context))
             .apply { style = if (dark) MapStyleKind.DARK else MapStyleKind.LIGHT }
     }
     val styleJson = remember(vm.style) {
@@ -394,7 +396,24 @@ fun HomeScreen() {
                         val s = vm.selectedResult!!
                         val address = listOf(s.street, s.city, s.country)
                             .filter { it.isNotBlank() }.joinToString(", ")
-                        Text(s.name.ifBlank { s.city }, style = MaterialTheme.typography.titleLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                s.name.ifBlank { s.city },
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { vm.toggleFavoriteSelected() }) {
+                                Icon(
+                                    if (vm.isFavorite(s.id)) Icons.Default.Star else Icons.Default.StarBorder,
+                                    contentDescription = "Favori",
+                                    tint = if (vm.isFavorite(s.id)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { vm.clearSelection() }) {
+                                Icon(Icons.Default.Close, contentDescription = "Fermer",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         Text(
                             address.ifBlank { "Lieu" },
                             style = MaterialTheme.typography.bodyMedium,
@@ -494,6 +513,25 @@ fun HomeScreen() {
                         }
                     }
                     else -> {
+                        if (vm.favorites.isNotEmpty()) {
+                            Text("Favoris", style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            vm.favorites.forEach { f ->
+                                ListItem(
+                                    headlineContent = { Text(f.name.ifBlank { f.city }) },
+                                    supportingContent = {
+                                        Text(listOf(f.street, f.city).filter { it.isNotBlank() }.joinToString(", "))
+                                    },
+                                    leadingContent = {
+                                        Icon(Icons.Default.Star, contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary)
+                                    },
+                                    modifier = Modifier.clickable { vm.selectResult(f) }
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         Text("Explorer autour de Marseille", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(

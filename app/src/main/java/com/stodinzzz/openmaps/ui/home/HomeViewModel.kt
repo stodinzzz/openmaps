@@ -32,15 +32,27 @@ private const val VALHALLA_DEMO = "https://valhalla1.openstreetmap.de"
 class HomeViewModel(
     private val search: SearchRepository = PhotonSearchRepository(),
     private val routing: RoutingRepository = ValhallaRoutingRepository(VALHALLA_DEMO),
-    private val historyStore: HistoryStore? = null
+    private val historyStore: HistoryStore? = null,
+    private val favoritesStore: FavoritesStore? = null
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     val history = mutableStateListOf<String>()
+    val favorites = mutableStateListOf<SearchResult>()
     var travelMode by mutableStateOf(TravelMode.AUTO)
 
     init {
         history.addAll(historyStore?.all() ?: emptyList())
+        favorites.addAll(favoritesStore?.all() ?: emptyList())
+    }
+
+    fun isFavorite(id: String): Boolean = favorites.any { it.id == id }
+
+    fun toggleFavoriteSelected(): Boolean {
+        val r = selectedResult ?: return false
+        val nowFav = favoritesStore?.toggle(r) ?: false
+        favorites.clear(); favorites.addAll(favoritesStore?.all() ?: emptyList())
+        return nowFav
     }
 
     var query by mutableStateOf("")
@@ -89,6 +101,13 @@ class HomeViewModel(
             }
             busy = false
         }
+    }
+
+    fun clearSelection() {
+        selectedResult = null
+        route = null
+        results = emptyList()
+        categoryResults = emptyList()
     }
 
     fun removeHistory(q: String) {
