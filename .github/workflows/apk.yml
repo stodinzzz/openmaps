@@ -71,7 +71,7 @@ jobs:
           set -e
           APK=app/build/outputs/apk/debug/app-debug.apk
           cp "$APK" openmaps-debug.apk
-          TAG=nightly
+          TAG="nightly-${GITHUB_RUN_NUMBER}"
           TITLE="Nightly #${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})"
           NOTES="Build automatique du commit ${GITHUB_SHA} (run #${GITHUB_RUN_NUMBER}). APK debug signee, destinee aux tests avec Obtainium."
           if gh release view "$TAG" >/dev/null 2>&1; then
