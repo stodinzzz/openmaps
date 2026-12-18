@@ -1,0 +1,19 @@
+name: Selftest
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hello
+        run: |
+          echo hello
+          uname -a
+          node --version
+          df -h / | tail -1
