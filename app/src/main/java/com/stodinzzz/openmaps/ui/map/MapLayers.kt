@@ -2,6 +2,7 @@ package com.stodinzzz.openmaps.ui.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.stodinzzz.openmaps.core.routing.Route
@@ -37,12 +38,21 @@ fun MapOverlays(
 ) {
     val routeGeoJson = remember(route) { routeToGeoJson(route) }
     val routeSource = rememberGeoJsonSource(GeoJsonData.JsonString(routeGeoJson))
+    val hasRoute = route != null && route.geometry.isNotEmpty()
+    // Casing blanc sous la ligne (style Google Maps)
+    LineLayer(
+        id = "route-casing",
+        source = routeSource,
+        color = const(Color.White),
+        width = const(11.dp),
+        visible = hasRoute
+    )
     LineLayer(
         id = "route-line",
         source = routeSource,
-        color = const(Color(0xFF0B57D0)),
+        color = const(MaterialTheme.colorScheme.primary),
         width = const(7.dp),
-        visible = route != null && route.geometry.isNotEmpty()
+        visible = hasRoute
     )
 
     val markersGeoJson = remember(markers) { pointsToGeoJson(markers) }

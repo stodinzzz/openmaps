@@ -72,11 +72,13 @@ class HomeViewModel(
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
     }
 
-    fun searchNow() {
+    fun searchNow(recordHistory: Boolean = false) {
         val q = query.trim()
         if (q.isBlank()) return
-        historyStore?.add(q)
-        history.clear(); history.addAll(historyStore?.all() ?: listOf(q))
+        if (recordHistory) {
+            historyStore?.add(q)
+            history.clear(); history.addAll(historyStore?.all() ?: listOf(q))
+        }
         scope.launch {
             busy = true
             results = try {
@@ -87,6 +89,11 @@ class HomeViewModel(
             }
             busy = false
         }
+    }
+
+    fun removeHistory(q: String) {
+        historyStore?.remove(q)
+        history.clear(); history.addAll(historyStore?.all() ?: emptyList())
     }
 
     fun selectResult(r: SearchResult) {
@@ -142,15 +149,18 @@ class HomeViewModel(
     }
 
     fun moveCamera(lat: Double, lon: Double, zoom: Double) {
+        if (!lat.isFinite() || !lon.isFinite()) return
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
         val state = mapState ?: return
         scope.launch {
-            state.animateCamera(
-                CameraPosition(
-                    center = Position(longitude = lon, latitude = lat),
-                    zoom = zoom
-                ).toCameraUpdate()
-            )
+            try {
+                state.animateCamera(
+                    CameraPosition(
+                        center = Position(longitude = lon, latitude = lat),
+                        zoom = zoom
+                    ).toCameraUpdate()
+                )
+            } catch (_: Exception) { }
         }
     }
 
@@ -196,6 +206,27 @@ class HomeViewModel(
                 null
             }
             busy = false
+            // Ajuste la caméra sur l'itinéraire (comme Google Maps)
+            val r = route
+            val state = mapState
+            val pts = r?.geometry?.filter { it.latitude.isFinite() && it.longitude.isFinite() } ?: emptyList()
+            if (pts.size >= 2 && state != null) {
+                val lats = pts.map { it.latitude }
+                val lons = pts.map { it.longitude }
+                val midLat = (lats.min() + lats.max()) / 2
+                val midLon = (lons.min() + lons.max()) / 2
+                val span = maxOf(lons.max() - lons.min(), (lats.max() - lats.min()) * 1.8, 0.005)
+                // zoom approximatif : 360° sur 256px * largeur écran, avec marge
+                val zoom = (kotlin.math.ln(360.0 * 1008.0 / (span * 256.0)) / kotlin.math.ln(2.0)) - 0.6
+                try {
+                    state.animateCamera(
+                        CameraPosition(
+                            center = Position(longitude = midLon, latitude = midLat),
+                            zoom = zoom.coerceIn(3.0, 18.0)
+                        ).toCameraUpdate()
+                    )
+                } catch (_: Exception) { }
+            }
         }
     }
 }

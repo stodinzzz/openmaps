@@ -38,8 +38,8 @@ class PhotonSearchRepository(
                 ).joinToString(" "),
                 city = props.optString("city", props.optString("town", props.optString("village", ""))),
                 country = props.optString("country", ""),
-                longitude = coords.optDouble(0, 0.0),
-                latitude = coords.optDouble(1, 0.0),
+                longitude = coords.optDouble(0, 0.0).takeIf { it.isFinite() } ?: 0.0,
+                latitude = coords.optDouble(1, 0.0).takeIf { it.isFinite() } ?: 0.0,
                 category = props.optString("type", props.optString("category", ""))
             )
         }
@@ -84,8 +84,8 @@ class PhotonSearchRepository(
                         ).joinToString(" "),
                         city = props.optString("city", props.optString("town", "")),
                         country = props.optString("country", ""),
-                        longitude = coords.optDouble(0, 0.0),
-                        latitude = coords.optDouble(1, 0.0),
+                        longitude = coords.optDouble(0, 0.0).takeIf { it.isFinite() } ?: 0.0,
+                        latitude = coords.optDouble(1, 0.0).takeIf { it.isFinite() } ?: 0.0,
                         website = props.optString("website", props.optString("url", "")),
                         phone = props.optString("phone", ""),
                         category = props.optString("type", props.optString("category", ""))

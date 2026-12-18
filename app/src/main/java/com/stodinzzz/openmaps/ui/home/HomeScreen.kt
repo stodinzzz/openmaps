@@ -29,6 +29,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.Call
@@ -59,6 +61,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -72,6 +75,14 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -175,8 +186,8 @@ fun HomeScreen() {
             )
         }
 
-        // --- Haut : search bar + avatar ---
-        Column(modifier = Modifier.fillMaxSize()) {
+        // --- Haut : search bar + avatar (mode docked, quand la recherche est inactive) ---
+        if (!vm.searchActive) Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -185,12 +196,13 @@ fun HomeScreen() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Box(modifier = Modifier.weight(1f)) {
                 SearchBar(
                     query = vm.query,
                     onQueryChange = { vm.query = it },
                     onSearch = {
                         vm.searchActive = true
-                        vm.searchNow()
+                        vm.searchNow(recordHistory = true)
                     },
                     active = vm.searchActive,
                     onActiveChange = {
@@ -212,47 +224,19 @@ fun HomeScreen() {
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     ),
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .height(56.dp)
                 ) {
-                    // Historique quand le champ est vide
-                    if (vm.query.isBlank() && vm.history.isNotEmpty()) {
-                        Text(
-                            "Récent",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
-                        )
-                        vm.history.forEach { h ->
-                            ListItem(
-                                headlineContent = { Text(h) },
-                                leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
-                                modifier = Modifier.clickable {
-                                    vm.query = h
-                                    vm.searchActive = true
-                                    vm.searchNow()
-                                }
-                            )
-                        }
-                    }
-                    // Résultats de recherche
-                    if (vm.busy) {
-                        ListItem(headlineContent = { Text("Recherche en cours…") })
-                    }
-                    vm.results.forEach { r ->
-                        ListItem(
-                            headlineContent = { Text(r.name.ifBlank { r.city }) },
-                            supportingContent = {
-                                Text(
-                                    listOf(r.street, r.city, r.country)
-                                        .filter { it.isNotBlank() }
-                                        .joinToString(", ")
-                                )
-                            },
-                            leadingContent = { Icon(Icons.Default.Place, contentDescription = null) },
-                            modifier = Modifier.clickable { vm.selectResult(r) }
-                        )
-                    }
+                    SearchBarContent(vm)
+                }
+                // Tap sur la barre inactive -> active la recherche (affiche historique + clavier)
+                if (!vm.searchActive) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { vm.searchActive = true }
+                    )
+                }
                 }
 
                 Surface(
@@ -521,5 +505,118 @@ fun HomeScreen() {
                 }
             }
         }
+    }
+        // --- Recherche plein écran (active) ---
+        if (vm.searchActive) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                ) {
+                    val focusRequester = remember { FocusRequester() }
+                    LaunchedEffect(vm.searchActive) {
+                        if (vm.searchActive) {
+                            delay(150)
+                            focusRequester.requestFocus()
+                        }
+                    }
+                    TextField(
+                        value = vm.query,
+                        onValueChange = { vm.query = it },
+                        singleLine = true,
+                        placeholder = { Text("Rechercher ici") },
+                        leadingIcon = {
+                            IconButton(onClick = {
+                                vm.searchActive = false
+                                vm.results = emptyList()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                            }
+                        },
+                        trailingIcon = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                IconButton(onClick = { vm.searchNow(recordHistory = true) }) {
+                                    Icon(Icons.Default.Mic, contentDescription = "Recherche vocale")
+                                }
+                                IconButton(onClick = { vm.searchNow(recordHistory = true) }) {
+                                    Icon(Icons.Default.Lens, contentDescription = "Recherche visuelle")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(28.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { vm.searchNow(recordHistory = true) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .focusRequester(focusRequester)
+                    )
+                    HorizontalDivider()
+                    SearchBarContent(vm)
+                }
+            }
+        }
+
+}
+
+/** Contenu de la SearchBar : historique (champ vide) puis résultats live. */
+@Composable
+private fun SearchBarContent(vm: HomeViewModel) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (vm.query.isBlank() && vm.history.isNotEmpty()) {
+            item {
+                Text(
+                    "Récent",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+                )
+            }
+            items(vm.history) { h ->
+                ListItem(
+                    headlineContent = { Text(h) },
+                    leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
+                    trailingContent = {
+                        IconButton(onClick = { vm.removeHistory(h) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Supprimer")
+                        }
+                    },
+                    modifier = Modifier.clickable {
+                        vm.query = h
+                        vm.searchNow()
+                    }
+                )
+            }
+        }
+        if (vm.busy) {
+            item { ListItem(headlineContent = { Text("Recherche en cours…") }) }
+        }
+        items(vm.results) { r ->
+            ListItem(
+                headlineContent = { Text(r.name.ifBlank { r.city }) },
+                supportingContent = {
+                    Text(
+                        listOf(r.street, r.city, r.country)
+                            .filter { it.isNotBlank() }
+                            .joinToString(", ")
+                    )
+                },
+                leadingContent = { Icon(Icons.Default.Place, contentDescription = null) },
+                modifier = Modifier.clickable { vm.selectResult(r) }
+            )
+        }
+
     }
 }

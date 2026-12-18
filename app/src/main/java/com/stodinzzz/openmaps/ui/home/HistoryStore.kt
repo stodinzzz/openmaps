@@ -16,5 +16,10 @@ class HistoryStore(context: Context) {
         prefs.edit().putString("queries", list.joinToString("\n")).apply()
     }
 
+    fun remove(query: String) {
+        val list = all().filter { it != query }
+        prefs.edit().putString("queries", list.joinToString("\n")).apply()
+    }
+
     fun clear() = prefs.edit().remove("queries").apply()
 }
