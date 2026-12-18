@@ -15,7 +15,7 @@ fun MapScreen() {
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(MapStyles.DARK),
         initialCameraPosition = CameraPosition(
-            target = Position(longitude = 4.8357, latitude = 43.6108),
+            center = Position(longitude = 4.8357, latitude = 43.6108),
             zoom = 12.0
         )
     )

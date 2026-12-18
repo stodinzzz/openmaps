@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.stodinzzz.openmaps.car"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 26

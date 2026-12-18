@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "com.stodinzzz.openmaps.core.search"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 26
