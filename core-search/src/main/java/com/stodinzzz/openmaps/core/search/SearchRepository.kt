@@ -7,7 +7,10 @@ data class SearchResult(
     val city: String,
     val country: String,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    val website: String = "",
+    val phone: String = "",
+    val category: String = ""
 )
 
 interface SearchRepository {
