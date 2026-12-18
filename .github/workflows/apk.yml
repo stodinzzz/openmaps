@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: apk-nightly
@@ -59,14 +60,18 @@ jobs:
           set -o pipefail
           gradle :app:assembleDebug --no-daemon -PciRunNumber=${{ github.run_number }} 2>&1 | tee build.log
 
-      - name: Save build log
+      - name: Poster les erreurs sur l issue 1
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.email "ci@openmaps.local"
-          git config user.name "ci"
-          git add build.log
-          git commit -m "build log [skip ci]" || true
-          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/stodinzzz/openmaps.git" HEAD:main || echo "push log echoue"
+          {
+            echo "### Run #${GITHUB_RUN_NUMBER} commit ${GITHUB_SHA:0:7}"
+            grep -nE "e: |error:|FAILURE|What went wrong|Could not resolve|Execution failed|Caused by" build.log 2>/dev/null | tail -150 || true
+            echo "--- tail du log ---"
+            tail -60 build.log 2>/dev/null || true
+          } > err.md
+          gh issue comment 1 --repo stodinzzz/openmaps --body-file err.md || true
 
       - name: Publish nightly release
         if: success()
