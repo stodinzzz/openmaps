@@ -6,14 +6,12 @@ import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
-import androidx.car.app.model.CarIcon
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.MapController
-import androidx.car.app.model.PlaceListMapTemplate
+import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
-import androidx.car.app.navigation.model.NavigationTemplate
-import androidx.core.graphics.drawable.IconCompat
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
 
 class OpenMapsSession : Session() {
 
@@ -25,8 +23,17 @@ class OpenMapsSession : Session() {
 class HomeCarScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
-        val mapTemplate = PlaceListMapTemplate.Builder()
-            .setItemList(
+        val mapController = MapController.Builder()
+            .setMapActionStrip(
+                ActionStrip.Builder()
+                    .addAction(Action.PAN)
+                    .build()
+            )
+            .build()
+
+        val listTemplate = ListTemplate.Builder()
+            .setTitle("OpenMaps")
+            .setSingleList(
                 ItemList.Builder()
                     .addItem(
                         Row.Builder()
@@ -35,33 +42,11 @@ class HomeCarScreen(carContext: CarContext) : Screen(carContext) {
                     )
                     .build()
             )
-            .setMapController(
-                MapController.Builder()
-                    .setMapActionStrip(
-                        ActionStrip.Builder()
-                            .addAction(Action.PAN)
-                            .build()
-                    )
-                    .build()
-            )
-            .setActionStrip(
-                ActionStrip.Builder()
-                    .addAction(
-                        Action.Builder()
-                            .setTitle("Accueil")
-                            .setIcon(
-                                CarIcon.Builder(
-                                    IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_compass)
-                                ).build()
-                            )
-                            .build()
-                    )
-                    .build()
-            )
             .build()
 
-        return NavigationTemplate.Builder()
-            .setMapTemplate(mapTemplate)
+        return MapWithContentTemplate.Builder()
+            .setContentTemplate(listTemplate)
+            .setMapController(mapController)
             .setActionStrip(
                 ActionStrip.Builder()
                     .addAction(Action.APP_ICON)
