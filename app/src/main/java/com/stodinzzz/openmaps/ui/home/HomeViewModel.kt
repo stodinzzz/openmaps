@@ -47,6 +47,9 @@ class HomeViewModel(
     var cameraLon = 4.8357
     var cameraZoom = 12.0
     var lastLocation by mutableStateOf<LatLng?>(null)
+    /** Point de départ des itinéraires (position GPS si dispo, sinon centre initial). */
+    var startLat = 43.6108
+    var startLon = 4.8357
 
     @Volatile
     var mapState: MapState? = null
@@ -106,6 +109,26 @@ class HomeViewModel(
         }
     }
 
+    /** Tap sur la carte → reverse geocode Photon → fiche lieu. */
+    fun onMapTap(lat: Double, lon: Double) {
+        scope.launch {
+            busy = true
+            val r = try {
+                search.reverse(lat, lon)
+            } catch (e: Exception) {
+                null
+            }
+            busy = false
+            if (r != null && (r.name.isNotBlank() || r.street.isNotBlank() || r.city.isNotBlank())) {
+                selectedResult = r
+                query = r.name.ifBlank { r.city }
+                moveCamera(lat, lon, 16.0)
+            } else {
+                statusMessage = "Aucun lieu trouvé ici"
+            }
+        }
+    }
+
     fun moveCamera(lat: Double, lon: Double, zoom: Double) {
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
         val state = mapState ?: return
@@ -130,6 +153,8 @@ class HomeViewModel(
         @Suppress("DEPRECATION")
         lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, { loc ->
             lastLocation = LatLng(loc.latitude, loc.longitude)
+            startLat = loc.latitude
+            startLon = loc.longitude
             moveCamera(loc.latitude, loc.longitude, 15.0)
             statusMessage = null
         }, null)
@@ -139,6 +164,8 @@ class HomeViewModel(
             ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
         if (last != null && lastLocation == null) {
             lastLocation = LatLng(last.latitude, last.longitude)
+            startLat = last.latitude
+            startLon = last.longitude
         }
     }
 
@@ -147,7 +174,7 @@ class HomeViewModel(
             statusMessage = "Choisis d'abord une destination dans la recherche"
             return
         }
-        val from = lastLocation ?: LatLng(cameraLat, cameraLon)
+        val from = lastLocation ?: LatLng(startLat, startLon)
         scope.launch {
             busy = true
             route = try {

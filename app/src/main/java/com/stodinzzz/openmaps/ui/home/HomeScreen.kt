@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import kotlinx.coroutines.delay
 import com.stodinzzz.openmaps.core.map.MapStyleKind
+import com.stodinzzz.openmaps.ui.map.MapOverlays
 import com.stodinzzz.openmaps.ui.map.MapScreen
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.rememberMapState
@@ -155,9 +156,15 @@ fun HomeScreen() {
                     center = Position(longitude = vm.cameraLon, latitude = vm.cameraLat),
                     zoom = vm.cameraZoom
                 )
-            )
+            ) {
+                // styleContent : les couches custom (route + markers) vivent ici
+                MapOverlays(route = vm.route, markers = vm.markers)
+            }
             LaunchedEffect(mapState) { vm.mapState = mapState }
-            MapScreen(mapState = mapState, route = vm.route, markers = vm.markers)
+            MapScreen(
+                mapState = mapState,
+                onMapTap = { lat, lon -> vm.onMapTap(lat, lon) }
+            )
         }
 
         // --- Haut : search bar + avatar ---
@@ -173,7 +180,10 @@ fun HomeScreen() {
                 SearchBar(
                     query = vm.query,
                     onQueryChange = { vm.query = it },
-                    onSearch = { vm.searchNow() },
+                    onSearch = {
+                        vm.searchActive = true
+                        vm.searchNow()
+                    },
                     active = vm.searchActive,
                     onActiveChange = {
                         vm.searchActive = it
