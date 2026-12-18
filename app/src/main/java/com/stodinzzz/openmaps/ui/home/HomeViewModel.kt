@@ -1,0 +1,158 @@
+package com.stodinzzz.openmaps.ui.home
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import com.stodinzzz.openmaps.core.map.MapStyleKind
+import com.stodinzzz.openmaps.core.routing.LatLng
+import com.stodinzzz.openmaps.core.routing.Route
+import com.stodinzzz.openmaps.core.routing.RoutingRepository
+import com.stodinzzz.openmaps.core.routing.ValhallaRoutingRepository
+import com.stodinzzz.openmaps.core.search.PhotonSearchRepository
+import com.stodinzzz.openmaps.core.search.SearchRepository
+import com.stodinzzz.openmaps.core.search.SearchResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.map.MapState
+import org.maplibre.spatialk.geojson.Position
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val VALHALLA_DEMO = "https://valhalla1.openstreetmap.de"
+
+class HomeViewModel(
+    private val search: SearchRepository = PhotonSearchRepository(),
+    private val routing: RoutingRepository = ValhallaRoutingRepository(VALHALLA_DEMO)
+) {
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    var query by mutableStateOf("")
+    var searchActive by mutableStateOf(false)
+    var results by mutableStateOf<List<SearchResult>>(emptyList())
+    var categoryResults by mutableStateOf<List<SearchResult>>(emptyList())
+    var selectedResult by mutableStateOf<SearchResult?>(null)
+    var style by mutableStateOf(MapStyleKind.LIGHT)
+    var route by mutableStateOf<Route?>(null)
+    var busy by mutableStateOf(false)
+    var statusMessage by mutableStateOf<String?>(null)
+
+    var cameraLat = 43.6108
+    var cameraLon = 4.8357
+    var cameraZoom = 12.0
+    var lastLocation by mutableStateOf<LatLng?>(null)
+
+    @Volatile
+    var mapState: MapState? = null
+
+    fun onCameraMoved(lat: Double, lon: Double, zoom: Double) {
+        cameraLat = lat; cameraLon = lon; cameraZoom = zoom
+    }
+
+    fun searchNow() {
+        val q = query.trim()
+        if (q.isBlank()) return
+        scope.launch {
+            busy = true
+            results = try {
+                search.search(q, cameraLat, cameraLon)
+            } catch (e: Exception) {
+                statusMessage = "Recherche indisponible : ${e.message}"
+                emptyList()
+            }
+            busy = false
+        }
+    }
+
+    fun selectResult(r: SearchResult) {
+        selectedResult = r
+        results = emptyList()
+        searchActive = false
+        query = r.name
+        moveCamera(r.latitude, r.longitude, 15.0)
+    }
+
+    fun searchCategory(label: String) {
+        val q = when (label) {
+            "Restaurants" -> "restaurants"
+            "Cafés" -> "coffee shop"
+            "Bars" -> "bar"
+            "Essence" -> "fuel station"
+            "Hôtels" -> "hotel"
+            "Courses" -> "supermarket"
+            "Pharmacie" -> "pharmacy"
+            "Attractions" -> "tourist attraction"
+            else -> label
+        }
+        scope.launch {
+            busy = true
+            categoryResults = try {
+                search.search(q, cameraLat, cameraLon)
+            } catch (e: Exception) {
+                statusMessage = "Recherche indisponible : ${e.message}"
+                emptyList()
+            }
+            busy = false
+        }
+    }
+
+    fun moveCamera(lat: Double, lon: Double, zoom: Double) {
+        cameraLat = lat; cameraLon = lon; cameraZoom = zoom
+        val state = mapState ?: return
+        scope.launch {
+            state.animateCamera(
+                CameraPosition(
+                    center = Position(longitude = lon, latitude = lat),
+                    zoom = zoom
+                ).toCameraUpdate()
+            )
+        }
+    }
+
+    fun locate(context: Context) {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            statusMessage = "Permission localisation refusée"
+            return
+        }
+        @Suppress("DEPRECATION")
+        lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, { loc ->
+            lastLocation = LatLng(loc.latitude, loc.longitude)
+            moveCamera(loc.latitude, loc.longitude, 15.0)
+            statusMessage = null
+        }, null)
+        // filet de sécurité : dernière position connue
+        @Suppress("DEPRECATION")
+        val last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+        if (last != null && lastLocation == null) {
+            lastLocation = LatLng(last.latitude, last.longitude)
+        }
+    }
+
+    fun routeToSelected() {
+        val target = selectedResult ?: run {
+            statusMessage = "Choisis d'abord une destination dans la recherche"
+            return
+        }
+        val from = lastLocation ?: LatLng(cameraLat, cameraLon)
+        scope.launch {
+            busy = true
+            route = try {
+                routing.route(from, LatLng(target.latitude, target.longitude))
+            } catch (e: Exception) {
+                statusMessage = "Itinéraire indisponible : ${e.message}"
+                null
+            }
+            busy = false
+        }
+    }
+}
