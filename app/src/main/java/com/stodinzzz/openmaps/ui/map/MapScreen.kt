@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.MissingImageResolver
 import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
@@ -43,10 +45,16 @@ fun MapScreen(
 ) {
     val context = LocalContext.current
 
-    // Enregistre l'icône pin dans le style de la carte
+    // Fournit l'icône pin au style quand il la demande (style pas encore chargé au lancement)
     LaunchedEffect(mapState) {
-        val bmp = BitmapFactory.decodeResource(context.resources, R.drawable.ic_pin)
-        mapState.style.images.set("pin", ResolvedStyleImage.fromBitmap(bmp.asImageBitmap()))
+        mapState.missingImageResolver = MissingImageResolver { request ->
+            if (request.id == "pin") {
+                val bmp = BitmapFactory.decodeResource(context.resources, R.drawable.ic_pin)
+                ResolvedStyleImage.fromBitmap(bmp.asImageBitmap())
+            } else {
+                ResolvedStyleImage.fromBitmap(ImageBitmap(1, 1))
+            }
+        }
     }
 
     MaplibreMap(
