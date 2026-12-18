@@ -32,7 +32,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DirectionsBike
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalBar
 import androidx.compose.material.icons.filled.LocalCafe
@@ -63,6 +66,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import kotlinx.coroutines.delay
 import com.stodinzzz.openmaps.core.map.MapStyleKind
+import com.stodinzzz.openmaps.core.routing.TravelMode
 import com.stodinzzz.openmaps.ui.map.MapOverlays
 import com.stodinzzz.openmaps.ui.map.MapScreen
 import org.maplibre.compose.camera.CameraPosition
@@ -119,7 +126,8 @@ fun HomeScreen() {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val vm = remember(dark) {
-        HomeViewModel().apply { style = if (dark) MapStyleKind.DARK else MapStyleKind.LIGHT }
+        HomeViewModel(historyStore = HistoryStore(context))
+            .apply { style = if (dark) MapStyleKind.DARK else MapStyleKind.LIGHT }
     }
     val styleJson = remember(vm.style) {
         context.assets.open(vm.style.assetPath).bufferedReader().use { it.readText() }
@@ -207,6 +215,26 @@ fun HomeScreen() {
                         .weight(1f)
                         .height(56.dp)
                 ) {
+                    // Historique quand le champ est vide
+                    if (vm.query.isBlank() && vm.history.isNotEmpty()) {
+                        Text(
+                            "Récent",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+                        )
+                        vm.history.forEach { h ->
+                            ListItem(
+                                headlineContent = { Text(h) },
+                                leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
+                                modifier = Modifier.clickable {
+                                    vm.query = h
+                                    vm.searchActive = true
+                                    vm.searchNow()
+                                }
+                            )
+                        }
+                    }
                     // Résultats de recherche
                     if (vm.busy) {
                         ListItem(headlineContent = { Text("Recherche en cours…") })
@@ -395,6 +423,27 @@ fun HomeScreen() {
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        // Modes de transport (M3 Expressive segmented)
+                        val modes = listOf(
+                            Triple(TravelMode.AUTO, "Voiture", Icons.Default.DirectionsCar),
+                            Triple(TravelMode.PEDESTRIAN, "À pied", Icons.Default.DirectionsWalk),
+                            Triple(TravelMode.BICYCLE, "Vélo", Icons.Default.DirectionsBike)
+                        )
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            modes.forEachIndexed { index, (mode, label, icon) ->
+                                SegmentedButton(
+                                    selected = vm.travelMode == mode,
+                                    onClick = {
+                                        vm.travelMode = mode
+                                        vm.routeToSelected()
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                                    icon = { Icon(icon, contentDescription = null) },
+                                    label = { Text(label) }
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         FlowRow(
