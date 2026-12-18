@@ -11,6 +11,39 @@ class PhotonSearchRepository(
     private val baseUrl: String = "https://photon.komoot.io/api/"
 ) : SearchRepository {
 
+    override suspend fun reverse(latitude: Double, longitude: Double): SearchResult? =
+        withContext(Dispatchers.IO) {
+            // endpoint reverse à la racine, pas sous /api/
+            val reverseBase = baseUrl.removeSuffix("/api/").removeSuffix("/api").removeSuffix("/")
+            val url = URL("$reverseBase/reverse?lat=$latitude&lon=$longitude&limit=1")
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept", "application/json")
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val features = JSONObject(body).optJSONArray("features") ?: return@withContext null
+            if (features.length() == 0) return@withContext null
+            val feature = features.getJSONObject(0)
+            val props = feature.optJSONObject("properties") ?: return@withContext null
+            val geometry = feature.optJSONObject("geometry") ?: return@withContext null
+            val coords = geometry.optJSONArray("coordinates") ?: return@withContext null
+            SearchResult(
+                id = props.optString("osm_id", "rev"),
+                name = props.optString("name", ""),
+                street = listOfNotNull(
+                    props.optString("housenumber", "").ifBlank { null },
+                    props.optString("street", "").ifBlank { null }
+                ).joinToString(" "),
+                city = props.optString("city", props.optString("town", props.optString("village", ""))),
+                country = props.optString("country", ""),
+                longitude = coords.optDouble(0, 0.0),
+                latitude = coords.optDouble(1, 0.0),
+                category = props.optString("type", props.optString("category", ""))
+            )
+        }
+
     override suspend fun search(
         query: String,
         latitude: Double?,
