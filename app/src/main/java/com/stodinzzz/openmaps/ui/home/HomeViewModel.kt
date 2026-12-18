@@ -9,9 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.stodinzzz.openmaps.core.map.MapStyleKind
+import androidx.compose.runtime.mutableStateListOf
 import com.stodinzzz.openmaps.core.routing.LatLng
 import com.stodinzzz.openmaps.core.routing.Route
 import com.stodinzzz.openmaps.core.routing.RoutingRepository
+import com.stodinzzz.openmaps.core.routing.TravelMode
 import com.stodinzzz.openmaps.core.routing.ValhallaRoutingRepository
 import com.stodinzzz.openmaps.core.search.PhotonSearchRepository
 import com.stodinzzz.openmaps.core.search.SearchRepository
@@ -29,9 +31,17 @@ private const val VALHALLA_DEMO = "https://valhalla1.openstreetmap.de"
 
 class HomeViewModel(
     private val search: SearchRepository = PhotonSearchRepository(),
-    private val routing: RoutingRepository = ValhallaRoutingRepository(VALHALLA_DEMO)
+    private val routing: RoutingRepository = ValhallaRoutingRepository(VALHALLA_DEMO),
+    private val historyStore: HistoryStore? = null
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    val history = mutableStateListOf<String>()
+    var travelMode by mutableStateOf(TravelMode.AUTO)
+
+    init {
+        history.addAll(historyStore?.all() ?: emptyList())
+    }
 
     var query by mutableStateOf("")
     var searchActive by mutableStateOf(false)
@@ -65,6 +75,8 @@ class HomeViewModel(
     fun searchNow() {
         val q = query.trim()
         if (q.isBlank()) return
+        historyStore?.add(q)
+        history.clear(); history.addAll(historyStore?.all() ?: listOf(q))
         scope.launch {
             busy = true
             results = try {
@@ -178,7 +190,7 @@ class HomeViewModel(
         scope.launch {
             busy = true
             route = try {
-                routing.route(from, LatLng(target.latitude, target.longitude))
+                routing.route(from, LatLng(target.latitude, target.longitude), travelMode)
             } catch (e: Exception) {
                 statusMessage = "Itinéraire indisponible : ${e.message}"
                 null
