@@ -1,0 +1,61 @@
+package com.stodinzzz.openmaps.core.search
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+class PhotonSearchRepository(
+    private val baseUrl: String = "https://photon.komoot.io/api/"
+) : SearchRepository {
+
+    override suspend fun search(
+        query: String,
+        latitude: Double?,
+        longitude: Double?
+    ): List<SearchResult> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+
+        val params = buildString {
+            append("q=").append(URLEncoder.encode(query, "UTF-8"))
+            append("&limit=8")
+            if (latitude != null && longitude != null) {
+                append("&lat=").append(latitude).append("&lon=").append(longitude)
+            }
+        }
+        val url = URL("$baseUrl?$params")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("Accept", "application/json")
+        }
+        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        val features = JSONObject(body).optJSONArray("features") ?: return@withContext emptyList()
+
+        buildList {
+            for (i in 0 until features.length()) {
+                val feature = features.getJSONObject(i)
+                val props = feature.optJSONObject("properties") ?: continue
+                val geometry = feature.optJSONObject("geometry") ?: continue
+                val coords = geometry.optJSONArray("coordinates") ?: continue
+                add(
+                    SearchResult(
+                        id = props.optString("osm_id", "$i"),
+                        name = props.optString("name", ""),
+                        street = listOfNotNull(
+                            props.optString("housenumber", "").ifBlank { null },
+                            props.optString("street", "").ifBlank { null }
+                        ).joinToString(" "),
+                        city = props.optString("city", props.optString("town", "")),
+                        country = props.optString("country", ""),
+                        longitude = coords.optDouble(0, 0.0),
+                        latitude = coords.optDouble(1, 0.0)
+                    )
+                )
+            }
+        }
+    }
+}
