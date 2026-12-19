@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DirectionsBike
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
@@ -91,9 +92,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -280,7 +283,7 @@ fun HomeScreen() {
             }
         }
 
-        // --- Haut droite : calques (menu) + ma position ---
+        // --- Haut droite : boussole + calques (menu) + ma position ---
         Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -289,6 +292,23 @@ fun HomeScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End
         ) {
+            val bearing by remember { derivedStateOf { vm.mapState?.cameraPosition?.bearing ?: 0.0 } }
+            if (kotlin.math.abs(bearing) > 3.0) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    IconButton(onClick = { vm.resetBearing() }, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            Icons.Default.Explore,
+                            contentDescription = "Nord en haut",
+                            modifier = Modifier.rotate(-bearing.toFloat())
+                        )
+                    }
+                }
+            }
             Box {
                 Surface(
                     shape = CircleShape,

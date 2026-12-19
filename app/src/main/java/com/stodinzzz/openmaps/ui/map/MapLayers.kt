@@ -13,9 +13,12 @@ import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 
+private fun valid(p: com.stodinzzz.openmaps.core.routing.LatLng) =
+    p.latitude.isFinite() && p.longitude.isFinite() && p.latitude in -90.0..90.0 && p.longitude in -180.0..180.0
+
 private fun routeToGeoJson(route: Route?): String {
     if (route == null || route.geometry.isEmpty()) return """{"type":"FeatureCollection","features":[]}"""
-    val coords = route.geometry.joinToString(",") { "[${it.longitude},${it.latitude}]" }
+    val coords = route.geometry.filter { valid(it) }.joinToString(",") { "[${it.longitude},${it.latitude}]" }
     return """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[$coords]}}]}"""
 }
 

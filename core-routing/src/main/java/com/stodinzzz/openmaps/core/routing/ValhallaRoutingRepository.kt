@@ -88,7 +88,7 @@ class ValhallaRoutingRepository(
             } while (b >= 0x20)
             lng += if (result and 1 != 0) (result shr 1).inv() else result shr 1
 
-            points.add(LatLng(lat / 1e5, lng / 1e5))
+            points.add(LatLng(lat / 1e6, lng / 1e6))
         }
         return points
     }

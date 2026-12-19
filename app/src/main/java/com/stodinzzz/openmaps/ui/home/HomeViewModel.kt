@@ -7,6 +7,7 @@ import android.location.LocationManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.stodinzzz.openmaps.core.map.MapStyleKind
 import androidx.compose.runtime.mutableStateListOf
@@ -105,6 +106,24 @@ class HomeViewModel(
         }
     }
 
+    /** Remet le nord en haut (bearing = 0) en gardant centre/zoom/pitch. */
+    fun resetBearing() {
+        val s = mapState ?: return
+        val c = s.cameraPosition
+        scope.launch {
+            try {
+                s.animateCamera(
+                    CameraPosition(
+                        center = c.center,
+                        zoom = c.zoom,
+                        bearing = 0.0,
+                        pitch = c.pitch
+                    ).toCameraUpdate()
+                )
+            } catch (_: Exception) { }
+        }
+    }
+
     fun clearSelection() {
         selectedResult = null
         details = null
@@ -175,7 +194,7 @@ class HomeViewModel(
     }
 
     fun moveCamera(lat: Double, lon: Double, zoom: Double) {
-        if (!lat.isFinite() || !lon.isFinite()) return
+        if (!lat.isFinite() || !lon.isFinite() || lat < -90 || lat > 90 || lon < -180 || lon > 180) return
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
         val state = mapState ?: return
         scope.launch {
@@ -235,15 +254,15 @@ class HomeViewModel(
             // Ajuste la caméra sur l'itinéraire (comme Google Maps)
             val r = route
             val state = mapState
-            val pts = r?.geometry?.filter { it.latitude.isFinite() && it.longitude.isFinite() } ?: emptyList()
+            val pts = r?.geometry?.filter { it.latitude.isFinite() && it.longitude.isFinite() && it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 } ?: emptyList()
             if (pts.size >= 2 && state != null) {
                 val lats = pts.map { it.latitude }
                 val lons = pts.map { it.longitude }
                 val midLat = (lats.min() + lats.max()) / 2
                 val midLon = (lons.min() + lons.max()) / 2
-                val span = maxOf(lons.max() - lons.min(), (lats.max() - lats.min()) * 1.8, 0.005)
-                // zoom approximatif : 360° sur 256px * largeur écran, avec marge
-                val zoom = (kotlin.math.ln(360.0 * 1008.0 / (span * 256.0)) / kotlin.math.ln(2.0)) - 0.6
+                val span = maxOf(lons.max() - lons.min(), (lats.max() - lats.min()) * 1.8, 0.004)
+                // zoom pour que l'emprise tienne dans ~80% de l'écran (1008px de large)
+                val zoom = (kotlin.math.ln(0.8 * 1008.0 * 360.0 / (span * 256.0)) / kotlin.math.ln(2.0))
                 try {
                     state.animateCamera(
                         CameraPosition(
