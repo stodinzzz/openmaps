@@ -15,13 +15,18 @@ data class SearchResult(
     val osmId: String = ""
 )
 
-/** Détails OSM d'un lieu (via Nominatim lookup extratags). */
+/** Détails OSM d'un lieu (via Nominatim lookup extratags + Wikidata/Wikipédia/Commons). */
 data class PlaceDetails(
     val openingHours: String = "",
     val phone: String = "",
     val website: String = "",
     val cuisine: String = "",
-    val wheelchair: String = ""
+    val wheelchair: String = "",
+    val photos: List<String> = emptyList(),
+    val description: String = "",
+    val wikiExtract: String = "",
+    val wikiUrl: String = "",
+    val wikidata: String = ""
 )
 
 interface SearchRepository {

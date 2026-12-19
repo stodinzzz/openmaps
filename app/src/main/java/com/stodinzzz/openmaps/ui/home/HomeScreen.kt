@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -179,8 +183,14 @@ private fun HomeContent(
 
     val hasContent = vm.results.isNotEmpty() || vm.categoryResults.isNotEmpty() ||
         vm.selectedResult != null || vm.route != null
+    val screenH = LocalConfiguration.current.screenHeightDp.dp
     val sheetHeight by animateDpAsState(
-        targetValue = if (sheetExpanded || hasContent) SheetFullHeight else SheetPeekHeight
+        targetValue = when {
+            sheetExpanded -> screenH * 0.94f
+            vm.selectedResult != null -> screenH * 0.62f
+            hasContent -> 380.dp
+            else -> SheetPeekHeight
+        }
     )
 
     // Recherche live avec debounce pendant la frappe
@@ -375,7 +385,7 @@ private fun HomeContent(
             onClick = { vm.routeToSelected() },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = SheetFullHeight + 16.dp),
+                .padding(end = 16.dp, bottom = sheetHeight + 16.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.primary
         ) {
@@ -393,7 +403,7 @@ private fun HomeContent(
             shadowElevation = 3.dp,
             tonalElevation = 3.dp
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.dp)) {
                 Box(
                     modifier = Modifier
                         .padding(top = 12.dp)
@@ -424,8 +434,9 @@ private fun HomeContent(
                             )
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 when {
                     vm.route != null -> {
                         val r = vm.route!!
@@ -497,138 +508,7 @@ private fun HomeContent(
                         }
                     }
                     vm.selectedResult != null -> {
-                        val s = vm.selectedResult!!
-                        val address = listOf(s.street, s.city, s.country)
-                            .filter { it.isNotBlank() }.joinToString(", ")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                s.name.ifBlank { s.city },
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(onClick = { vm.toggleFavoriteSelected() }) {
-                                Icon(
-                                    if (vm.isFavorite(s.id)) Icons.Default.Star else Icons.Default.StarBorder,
-                                    contentDescription = "Favori",
-                                    tint = if (vm.isFavorite(s.id)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(onClick = { vm.clearSelection() }) {
-                                Icon(Icons.Default.Close, contentDescription = "Fermer",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Text(
-                            address.ifBlank { "Lieu" },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (s.category.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                s.category.replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        // Horaires (Nominatim extratags) + cuisine
-                        val d = vm.details
-                        if (d != null && (d.openingHours.isNotBlank() || d.cuisine.isNotBlank())) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            if (d.openingHours.isNotBlank()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Schedule,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        formatOpeningHours(d.openingHours),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            if (d.cuisine.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "Cuisine : ${d.cuisine.replace(";", ", ")}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        // Modes de transport (M3 Expressive segmented)
-                        val modes = listOf(
-                            Triple(TravelMode.AUTO, "Voiture", Icons.Default.DirectionsCar),
-                            Triple(TravelMode.PEDESTRIAN, "À pied", Icons.Default.DirectionsWalk),
-                            Triple(TravelMode.BICYCLE, "Vélo", Icons.Default.DirectionsBike)
-                        )
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            modes.forEachIndexed { index, (mode, label, icon) ->
-                                SegmentedButton(
-                                    selected = vm.travelMode == mode,
-                                    onClick = {
-                                        vm.travelMode = mode
-                                        vm.routeToSelected()
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                                    icon = { Icon(icon, contentDescription = null) },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(onClick = { vm.routeToSelected() }) {
-                                Icon(Icons.Default.DirectionsCar, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Itinéraire")
-                            }
-                            if (s.phone.isNotBlank()) {
-                                FilledTonalButton(onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_DIAL, "tel:${s.phone}".toUri())
-                                        )
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Call, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Appeler")
-                                }
-                            }
-                            if (s.website.isNotBlank()) {
-                                FilledTonalButton(onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, s.website.toUri())
-                                        )
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Language, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Site web")
-                                }
-                            }
-                            OutlinedButton(onClick = {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "${s.name.ifBlank { s.city }}\n$address")
-                                }
-                                context.startActivity(Intent.createChooser(share, "Partager"))
-                            }) {
-                                Icon(Icons.Default.Share, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Partager")
-                            }
-                        }
+                        PlaceSheetContent(vm, context)
                     }
                     vm.categoryResults.isNotEmpty() -> {
                         Text("${vm.categoryResults.size} résultats", style = MaterialTheme.typography.titleLarge)
@@ -673,6 +553,7 @@ private fun HomeContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
                 }
             }
         }
