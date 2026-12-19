@@ -63,6 +63,8 @@ class HomeViewModel(
     var categoryResults by mutableStateOf<List<SearchResult>>(emptyList())
     var selectedResult by mutableStateOf<SearchResult?>(null)
     var details by mutableStateOf<PlaceDetails?>(null)
+    val waypoints = mutableStateListOf<SearchResult>()
+    var addingWaypoint by mutableStateOf(false)
     var style by mutableStateOf(MapStyleKind.LIGHT)
     var route by mutableStateOf<Route?>(null)
     var busy by mutableStateOf(false)
@@ -128,6 +130,8 @@ class HomeViewModel(
         selectedResult = null
         details = null
         route = null
+        waypoints.clear()
+        addingWaypoint = false
         results = emptyList()
         categoryResults = emptyList()
     }
@@ -138,6 +142,14 @@ class HomeViewModel(
     }
 
     fun selectResult(r: SearchResult) {
+        if (addingWaypoint) {
+            addingWaypoint = false
+            waypoints.add(r)
+            results = emptyList()
+            searchActive = false
+            routeToSelected()
+            return
+        }
         selectedResult = r
         details = null
         results = emptyList()
@@ -244,10 +256,12 @@ class HomeViewModel(
             return
         }
         val from = lastLocation ?: LatLng(startLat, startLon)
+        val locations = listOf(from) + waypoints.map { LatLng(it.latitude, it.longitude) } + LatLng(target.latitude, target.longitude)
         scope.launch {
             busy = true
             route = try {
-                routing.route(from, LatLng(target.latitude, target.longitude), travelMode)
+                if (locations.size > 2) routing.routeMulti(locations, travelMode)
+                else routing.route(from, LatLng(target.latitude, target.longitude), travelMode)
             } catch (e: Exception) {
                 statusMessage = "Itinéraire indisponible : ${e.message}"
                 null

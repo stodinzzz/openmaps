@@ -27,4 +27,10 @@ interface RoutingRepository {
         to: LatLng,
         mode: TravelMode = TravelMode.AUTO
     ): Route
+
+    /** Itinéraire multi-étapes (waypoints intermédiaires). */
+    suspend fun routeMulti(
+        locations: List<LatLng>,
+        mode: TravelMode = TravelMode.AUTO
+    ): Route = route(locations.first(), locations.last(), mode)
 }

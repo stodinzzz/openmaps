@@ -11,6 +11,61 @@ class ValhallaRoutingRepository(
     private val baseUrl: String = "https://valhalla.example.com"
 ) : RoutingRepository {
 
+    override suspend fun routeMulti(locations: List<LatLng>, mode: TravelMode): Route =
+        withContext(Dispatchers.IO) {
+            if (locations.size < 2) throw IllegalArgumentException("2 points minimum")
+            val payload = JSONObject().apply {
+                put(
+                    "locations",
+                    JSONArray().apply {
+                        locations.forEach {
+                            put(JSONObject().put("lat", it.latitude).put("lon", it.longitude))
+                        }
+                    }
+                )
+                put("costing", mode.valhallaCosting)
+                put(
+                    "directions_options",
+                    JSONObject().put("units", "kilometers").put("language", "fr-FR")
+                )
+            }
+            val connection = (URL("$baseUrl/route").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 20_000
+                readTimeout = 20_000
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray()) }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val trip = JSONObject(body).getJSONObject("trip")
+            val legs = trip.getJSONArray("legs")
+            val allGeometry = mutableListOf<LatLng>()
+            val allSteps = mutableListOf<RouteStep>()
+            var totalLen = 0.0
+            var totalTime = 0.0
+            for (i in 0 until legs.length()) {
+                val leg = legs.getJSONObject(i)
+                val summary = leg.getJSONObject("summary")
+                totalLen += summary.optDouble("length", 0.0) * 1000.0
+                totalTime += summary.optDouble("time", 0.0)
+                allGeometry.addAll(decodePolyline(leg.getString("shape")))
+                val maneuvers = leg.getJSONArray("maneuvers")
+                for (j in 0 until maneuvers.length()) {
+                    val m = maneuvers.getJSONObject(j)
+                    allSteps.add(
+                        RouteStep(
+                            instruction = m.optString("instruction", ""),
+                            distanceMeters = m.optDouble("length", 0.0) * 1000.0,
+                            durationSeconds = m.optDouble("time", 0.0)
+                        )
+                    )
+                }
+            }
+            Route(distanceMeters = totalLen, durationSeconds = totalTime, geometry = allGeometry, steps = allSteps)
+        }
+
     override suspend fun route(from: LatLng, to: LatLng, mode: TravelMode): Route =
         withContext(Dispatchers.IO) {
             val payload = JSONObject().apply {

@@ -32,11 +32,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DirectionsBike
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
@@ -58,6 +60,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -432,6 +435,42 @@ private fun HomeContent(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        // Étapes intermédiaires
+                        if (vm.waypoints.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                vm.waypoints.forEach { w ->
+                                    AssistChip(
+                                        onClick = { },
+                                        label = { Text(w.name.ifBlank { w.city }) },
+                                        leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null) },
+                                        trailingIcon = {
+                                            IconButton(onClick = {
+                                                vm.waypoints.remove(w)
+                                                vm.routeToSelected()
+                                            }, modifier = Modifier.size(18.dp)) {
+                                                Icon(Icons.Default.Close, contentDescription = "Retirer",
+                                                    modifier = Modifier.size(14.dp))
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                        OutlinedButton(onClick = {
+                            vm.addingWaypoint = true
+                            vm.query = ""
+                            vm.results = emptyList()
+                            vm.searchActive = true
+                        }) {
+                            Icon(Icons.Default.AddLocationAlt, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Ajouter une étape")
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         // Liste des étapes (turn-by-turn)
                         if (r.steps.isNotEmpty()) {
