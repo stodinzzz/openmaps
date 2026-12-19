@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import kotlinx.coroutines.delay
 import com.stodinzzz.openmaps.core.map.MapStyleKind
+import com.stodinzzz.openmaps.designsystem.theme.OpenMapsTheme
 import com.stodinzzz.openmaps.core.routing.TravelMode
 import com.stodinzzz.openmaps.ui.map.MapOverlays
 import com.stodinzzz.openmaps.ui.map.MapScreen
@@ -146,6 +147,25 @@ fun HomeScreen() {
         HomeViewModel(historyStore = HistoryStore(context), favoritesStore = FavoritesStore(context))
             .apply { style = if (dark) MapStyleKind.DARK else MapStyleKind.LIGHT }
     }
+    // Le thème UI suit le style de carte : clair -> UI claire, sombre -> UI sombre, satellite -> système
+    val uiDark = when (vm.style) {
+        MapStyleKind.LIGHT -> false
+        MapStyleKind.DARK -> true
+        MapStyleKind.SATELLITE -> dark
+    }
+    OpenMapsTheme(darkTheme = uiDark) {
+        HomeContent(vm, uiDark)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
+@Composable
+private fun HomeContent(
+    vm: HomeViewModel,
+    dark: Boolean
+) {
+    val context = LocalContext.current
     val styleJson = remember(vm.style) {
         context.assets.open(vm.style.assetPath).bufferedReader().use { it.readText() }
     }
