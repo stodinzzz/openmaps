@@ -40,7 +40,9 @@ class PhotonSearchRepository(
                 country = props.optString("country", ""),
                 longitude = coords.optDouble(0, 0.0).takeIf { it.isFinite() } ?: 0.0,
                 latitude = coords.optDouble(1, 0.0).takeIf { it.isFinite() } ?: 0.0,
-                category = props.optString("type", props.optString("category", ""))
+                category = props.optString("type", props.optString("category", "")),
+                osmType = props.optString("osm_type", ""),
+                osmId = props.optString("osm_id", "")
             )
         }
 
@@ -88,10 +90,43 @@ class PhotonSearchRepository(
                         latitude = coords.optDouble(1, 0.0).takeIf { it.isFinite() } ?: 0.0,
                         website = props.optString("website", props.optString("url", "")),
                         phone = props.optString("phone", ""),
-                        category = props.optString("type", props.optString("category", ""))
+                        category = props.optString("type", props.optString("category", "")),
+                        osmType = props.optString("osm_type", ""),
+                        osmId = props.optString("osm_id", "")
                     )
                 )
             }
         }
     }
+
+    override suspend fun details(result: SearchResult): PlaceDetails? =
+        withContext(Dispatchers.IO) {
+            if (result.osmType.isBlank() || result.osmId.isBlank()) return@withContext null
+            val osmRef = "${result.osmType.uppercase()}${result.osmId}"
+            val url = URL(
+                "https://nominatim.openstreetmap.org/lookup?osm_ids=$osmRef&format=json&extratags=1"
+            )
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "Mozilla/5.0 openmaps-android/1.0")
+            }
+            val body = try {
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } catch (e: Exception) {
+                return@withContext null
+            }
+            val arr = org.json.JSONArray(body)
+            if (arr.length() == 0) return@withContext null
+            val tags = arr.getJSONObject(0).optJSONObject("extratags") ?: return@withContext null
+            PlaceDetails(
+                openingHours = tags.optString("opening_hours", ""),
+                phone = tags.optString("phone", tags.optString("contact:phone", "")),
+                website = tags.optString("website", tags.optString("contact:website", "")),
+                cuisine = tags.optString("cuisine", ""),
+                wheelchair = tags.optString("wheelchair", "")
+            )
+        }
 }

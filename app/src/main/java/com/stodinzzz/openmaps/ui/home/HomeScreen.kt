@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -427,6 +428,35 @@ fun HomeScreen() {
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
+                        // Horaires (Nominatim extratags) + cuisine
+                        val d = vm.details
+                        if (d != null && (d.openingHours.isNotBlank() || d.cuisine.isNotBlank())) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (d.openingHours.isNotBlank()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        formatOpeningHours(d.openingHours),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            if (d.cuisine.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    "Cuisine : ${d.cuisine.replace(";", ", ")}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(10.dp))
                         // Modes de transport (M3 Expressive segmented)
                         val modes = listOf(
@@ -657,4 +687,11 @@ private fun SearchBarContent(vm: HomeViewModel) {
         }
 
     }
+}
+
+/** Formate les horaires OSM (24/7 -> 'Ouvert 24h/24', sinon texte tel quel tronqué). */
+private fun formatOpeningHours(raw: String): String {
+    val t = raw.trim()
+    if (t.equals("24/7", ignoreCase = true)) return "Ouvert 24h/24"
+    return t.replace(";", ",")
 }

@@ -10,7 +10,18 @@ data class SearchResult(
     val longitude: Double,
     val website: String = "",
     val phone: String = "",
-    val category: String = ""
+    val category: String = "",
+    val osmType: String = "",
+    val osmId: String = ""
+)
+
+/** Détails OSM d'un lieu (via Nominatim lookup extratags). */
+data class PlaceDetails(
+    val openingHours: String = "",
+    val phone: String = "",
+    val website: String = "",
+    val cuisine: String = "",
+    val wheelchair: String = ""
 )
 
 interface SearchRepository {
@@ -18,4 +29,7 @@ interface SearchRepository {
 
     /** Reverse geocoding : nom du lieu au point donné. */
     suspend fun reverse(latitude: Double, longitude: Double): SearchResult?
+
+    /** Détails (horaires, tel, site...) d'un résultat via son id OSM. */
+    suspend fun details(result: SearchResult): PlaceDetails? = null
 }

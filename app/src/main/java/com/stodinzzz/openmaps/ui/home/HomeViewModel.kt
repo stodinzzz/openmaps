@@ -17,6 +17,7 @@ import com.stodinzzz.openmaps.core.routing.TravelMode
 import com.stodinzzz.openmaps.core.routing.ValhallaRoutingRepository
 import com.stodinzzz.openmaps.core.search.PhotonSearchRepository
 import com.stodinzzz.openmaps.core.search.SearchRepository
+import com.stodinzzz.openmaps.core.search.PlaceDetails
 import com.stodinzzz.openmaps.core.search.SearchResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +61,7 @@ class HomeViewModel(
     var results by mutableStateOf<List<SearchResult>>(emptyList())
     var categoryResults by mutableStateOf<List<SearchResult>>(emptyList())
     var selectedResult by mutableStateOf<SearchResult?>(null)
+    var details by mutableStateOf<PlaceDetails?>(null)
     var style by mutableStateOf(MapStyleKind.LIGHT)
     var route by mutableStateOf<Route?>(null)
     var busy by mutableStateOf(false)
@@ -105,6 +107,7 @@ class HomeViewModel(
 
     fun clearSelection() {
         selectedResult = null
+        details = null
         route = null
         results = emptyList()
         categoryResults = emptyList()
@@ -117,10 +120,14 @@ class HomeViewModel(
 
     fun selectResult(r: SearchResult) {
         selectedResult = r
+        details = null
         results = emptyList()
         searchActive = false
         query = r.name
         moveCamera(r.latitude, r.longitude, 15.0)
+        scope.launch {
+            details = try { search.details(r) } catch (e: Exception) { null }
+        }
     }
 
     fun searchCategory(label: String) {
