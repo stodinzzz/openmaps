@@ -432,6 +432,30 @@ private fun HomeContent(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        // Liste des étapes (turn-by-turn)
+                        if (r.steps.isNotEmpty()) {
+                            r.steps.take(12).forEach { step ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Navigation,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        step.instruction.ifBlank { "Continuer" } +
+                                            "  ·  ${(step.distanceMeters / 1000.0).let { if (it >= 1) "${it.roundToInt()} km" else "${it.times(1000).roundToInt()} m" }}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
                     vm.selectedResult != null -> {
                         val s = vm.selectedResult!!
