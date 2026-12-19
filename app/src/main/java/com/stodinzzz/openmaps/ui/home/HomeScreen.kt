@@ -6,6 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -144,7 +151,7 @@ private val Categories = listOf(
  * (Photon), chips de catégories, calques (clair/sombre/satellite), ma position
  * (GPS natif), FAB itinéraire (Valhalla) et bottom sheet résultats.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Suppress("DEPRECATION")
 @Composable
 fun HomeScreen() {
@@ -165,7 +172,7 @@ fun HomeScreen() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Suppress("DEPRECATION")
 @Composable
 private fun HomeContent(
@@ -183,15 +190,31 @@ private fun HomeContent(
 
     val hasContent = vm.results.isNotEmpty() || vm.categoryResults.isNotEmpty() ||
         vm.selectedResult != null || vm.route != null
+    val density = LocalDensity.current
     val screenH = LocalConfiguration.current.screenHeightDp.dp
-    val sheetHeight by animateDpAsState(
-        targetValue = when {
-            sheetExpanded -> screenH * 0.94f
-            vm.selectedResult != null -> screenH * 0.62f
-            hasContent -> 380.dp
-            else -> SheetPeekHeight
-        }
-    )
+    val screenHpx = with(density) { screenH.toPx() }
+    // ancres exprimées en "position du haut du sheet" (px depuis le haut de l'écran)
+    val topPeek = screenHpx - with(density) { SheetPeekHeight.toPx() }
+    val topMid = screenHpx - with(density) { (screenH * 0.62f).toPx() }
+    val topFull = screenHpx - with(density) { (screenH * 0.94f).toPx() }
+    val sheetState = remember(screenHpx) {
+        AnchoredDraggableState(
+            initialValue = topPeek,
+            anchors = DraggableAnchors {
+                topFull at topFull
+                topMid at topMid
+                topPeek at topPeek
+            }
+        )
+    }
+    // la hauteur suit le doigt en direct (pas de friction), snap sur l'ancre la plus proche au relâché
+    val sheetHeight = with(density) { (screenHpx - sheetState.requireOffset()).toDp() }
+    val targetAnchor = when {
+        sheetExpanded -> topFull
+        hasContent -> topMid
+        else -> topPeek
+    }
+    LaunchedEffect(targetAnchor) { sheetState.animateTo(targetAnchor) }
 
     // Recherche live avec debounce pendant la frappe
     LaunchedEffect(vm.query, vm.searchActive) {
@@ -380,7 +403,8 @@ private fun HomeContent(
             }
         }
 
-        // --- Bas droite : FAB itinéraire ---
+        // --- Bas droite : FAB itinéraire (masqué quand le sheet est plein écran) ---
+        if (sheetHeight < screenH * 0.9f)
         SmallFloatingActionButton(
             onClick = { vm.routeToSelected() },
             modifier = Modifier
@@ -397,7 +421,8 @@ private fun HomeContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(sheetHeight),
+                .height(sheetHeight)
+                .anchoredDraggable(sheetState, Orientation.Vertical),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 3.dp,
@@ -409,19 +434,6 @@ private fun HomeContent(
                         .padding(top = 12.dp)
                         .align(Alignment.CenterHorizontally)
                         .size(width = 48.dp, height = 24.dp)
-                        .pointerInput(Unit) {
-                            var totalY = 0f
-                            detectDragGestures(
-                                onDragEnd = {
-                                    if (totalY < -60f) sheetExpanded = true
-                                    else if (totalY > 60f) sheetExpanded = false
-                                    totalY = 0f
-                                }
-                            ) { change, drag ->
-                                totalY += drag.y
-                                change.consume()
-                            }
-                        }
                         .clickable { sheetExpanded = !sheetExpanded }
                 ) {
                     Box(

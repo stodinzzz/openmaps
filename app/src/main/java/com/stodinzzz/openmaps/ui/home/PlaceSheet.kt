@@ -22,6 +22,15 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChevronRight
@@ -359,6 +368,30 @@ fun PlaceSheetContent(vm: HomeViewModel, context: Context) {
                 Text("Lire sur Wikipédia")
             }
         }
+    }
+
+    // --- Fiche officielle (API Recherche d'Entreprises / Sirene) ---
+    val b = vm.business
+    if (b != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Business, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text("Fiche officielle — Sirene (api.gouv.fr)", style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        if (!b.enseigne.isNullOrBlank()) InfoRow(Icons.Default.Storefront, "Enseigne", b.enseigne!!)
+        InfoRow(Icons.Default.Badge, "Nom légal", b.nomComplet)
+        if (!b.siret.isNullOrBlank()) InfoRow(Icons.Default.Numbers, "SIRET", b.siret!!)
+        InfoRow(Icons.Default.Numbers, "SIREN", b.siren)
+        if (!b.nafLabel.isNullOrBlank()) InfoRow(Icons.Default.Work, "Activité (NAF)", b.nafLabel!! + (if (!b.nafCode.isNullOrBlank()) " (${b.nafCode})" else ""))
+        if (!b.etat.isNullOrBlank()) InfoRow(Icons.Default.CheckCircle, "État", b.etat!!)
+        if (!b.natureJuridique.isNullOrBlank()) InfoRow(Icons.Default.Gavel, "Forme juridique (code)", b.natureJuridique!!)
+        if (!b.trancheEffectifs.isNullOrBlank() && b.trancheEffectifs != "NN") InfoRow(Icons.Default.People, "Effectifs (tranche)", b.trancheEffectifs!!)
+        if (!b.dateCreation.isNullOrBlank()) InfoRow(Icons.Default.CalendarMonth, "Création", b.dateCreation!!)
+        if (b.nombreEtablissements != null) InfoRow(Icons.Default.Storefront, "Établissements", b.nombreEtablissements.toString())
     }
 
     // --- Avis ---

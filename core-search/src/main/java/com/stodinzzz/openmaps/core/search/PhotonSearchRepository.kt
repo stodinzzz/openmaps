@@ -42,7 +42,8 @@ class PhotonSearchRepository(
                 latitude = coords.optDouble(1, 0.0).takeIf { it.isFinite() } ?: 0.0,
                 category = categoryOf(props),
                 osmType = props.optString("osm_type", ""),
-                osmId = props.optString("osm_id", "")
+                osmId = props.optString("osm_id", ""),
+                postcode = props.optString("postcode", "")
             )
         }
 
@@ -92,7 +93,8 @@ class PhotonSearchRepository(
                         phone = props.optString("phone", ""),
                         category = categoryOf(props),
                         osmType = props.optString("osm_type", ""),
-                        osmId = props.optString("osm_id", "")
+                        osmId = props.optString("osm_id", ""),
+                        postcode = props.optString("postcode", "")
                     )
                 )
             }

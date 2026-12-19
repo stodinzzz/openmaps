@@ -17,6 +17,8 @@ import com.stodinzzz.openmaps.core.routing.RoutingRepository
 import com.stodinzzz.openmaps.core.routing.TravelMode
 import com.stodinzzz.openmaps.core.routing.ValhallaRoutingRepository
 import com.stodinzzz.openmaps.core.search.PhotonSearchRepository
+import com.stodinzzz.openmaps.core.search.BusinessInfo
+import com.stodinzzz.openmaps.core.search.GouvEntreprisesRepository
 import com.stodinzzz.openmaps.core.search.SearchRepository
 import com.stodinzzz.openmaps.core.search.PlaceDetails
 import com.stodinzzz.openmaps.core.search.SearchResult
@@ -35,7 +37,8 @@ class HomeViewModel(
     private val search: SearchRepository = PhotonSearchRepository(),
     private val routing: RoutingRepository = ValhallaRoutingRepository(VALHALLA_DEMO),
     private val historyStore: HistoryStore? = null,
-    private val favoritesStore: FavoritesStore? = null
+    private val favoritesStore: FavoritesStore? = null,
+    private val gouv: GouvEntreprisesRepository = GouvEntreprisesRepository()
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -68,6 +71,7 @@ class HomeViewModel(
     var categoryResults by mutableStateOf<List<SearchResult>>(emptyList())
     var selectedResult by mutableStateOf<SearchResult?>(null)
     var details by mutableStateOf<PlaceDetails?>(null)
+    var business by mutableStateOf<BusinessInfo?>(null)
     val waypoints = mutableStateListOf<SearchResult>()
     var addingWaypoint by mutableStateOf(false)
     var style by mutableStateOf(MapStyleKind.LIGHT)
@@ -135,6 +139,7 @@ class HomeViewModel(
     fun clearSelection() {
         selectedResult = null
         details = null
+        business = null
         route = null
         waypoints.clear()
         addingWaypoint = false
@@ -164,6 +169,16 @@ class HomeViewModel(
         moveCamera(r.latitude, r.longitude, 15.0)
         scope.launch {
             details = try { search.details(r) } catch (e: Exception) { null }
+        }
+        // Fiche officielle Sirene (commerces français) — API publique api.gouv.fr, sans clé
+        if (r.country.contains("france", ignoreCase = true)) {
+            scope.launch {
+                business = try {
+                    gouv.find(r.name.ifBlank { r.city }, r.postcode.ifBlank { null }, r.latitude, r.longitude)
+                } catch (e: Exception) { null }
+            }
+        } else {
+            business = null
         }
     }
 
