@@ -13,7 +13,9 @@ data class SearchResult(
     val category: String = "",
     val osmType: String = "",
     val osmId: String = "",
-    val postcode: String = ""
+    val postcode: String = "",
+    val osmKey: String = "",
+    val osmValue: String = ""
 )
 
 /** Détails OSM d'un lieu (via Nominatim lookup extratags + Wikidata/Wikipédia/Commons). */

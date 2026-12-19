@@ -2,7 +2,6 @@ package com.stodinzzz.openmaps.ui.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.stodinzzz.openmaps.core.routing.Route
@@ -32,13 +31,13 @@ private fun pointsToGeoJson(points: List<Pair<Double, Double>>): String {
 }
 
 /**
- * Couches custom (itinéraire + markers) — à appeler dans le styleContent de
+ * Couches custom (itinéraire + markers + ma position) — à appeler dans le styleContent de
  * rememberMapState, PAS dans le content lambda de MaplibreMap (crash sinon).
  */
 @Composable
 fun MapOverlays(
     route: Route?,
-    markers: List<Pair<Double, Double>>,
+    markers: List<MapMarker>,
     myLocation: Pair<Double, Double>? = null
 ) {
     val routeGeoJson = remember(route) { routeToGeoJson(route) }
@@ -55,20 +54,24 @@ fun MapOverlays(
     LineLayer(
         id = "route-line",
         source = routeSource,
-        color = const(MaterialTheme.colorScheme.primary),
+        color = const(androidx.compose.material3.MaterialTheme.colorScheme.primary),
         width = const(7.dp),
         visible = hasRoute
     )
 
-    val markersGeoJson = remember(markers) { pointsToGeoJson(markers) }
-    val markersSource = rememberGeoJsonSource(GeoJsonData.JsonString(markersGeoJson))
-    SymbolLayer(
-        id = "markers",
-        source = markersSource,
-        iconImage = image("pin"),
-        iconSize = const(1.4f),
-        visible = markers.isNotEmpty()
-    )
+    // Markers groupés par icône de catégorie : une source + un SymbolLayer par groupe
+    val groups = remember(markers) { markers.groupBy { it.iconKey } }
+    groups.forEach { (iconKey, list) ->
+        val geoJson = remember(iconKey, list) { pointsToGeoJson(list.map { it.lat to it.lon }) }
+        val source = rememberGeoJsonSource(GeoJsonData.JsonString(geoJson))
+        SymbolLayer(
+            id = "markers-$iconKey",
+            source = source,
+            iconImage = image(if (iconKey == "pin") "pin" else "cat_$iconKey"),
+            iconSize = const(if (iconKey == "pin") 1.6f else 0.9f),
+            visible = list.isNotEmpty()
+        )
+    }
 
     // Point bleu "ma position"
     if (myLocation != null) {
@@ -79,14 +82,14 @@ fun MapOverlays(
             id = "my-location-halo",
             source = locSource,
             radius = const(14.dp),
-            color = const(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            color = const(androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
             visible = true
         )
         CircleLayer(
             id = "my-location-dot",
             source = locSource,
             radius = const(7.dp),
-            color = const(MaterialTheme.colorScheme.primary),
+            color = const(androidx.compose.material3.MaterialTheme.colorScheme.primary),
             strokeColor = const(Color.White),
             strokeWidth = const(2.5.dp),
             visible = true

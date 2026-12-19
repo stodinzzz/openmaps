@@ -239,7 +239,7 @@ private fun HomeContent(
                 )
             ) {
                 // styleContent : les couches custom (route + markers) vivent ici
-                MapOverlays(route = vm.route, markers = vm.markers, myLocation = vm.lastLocation?.let { it.latitude to it.longitude })
+                MapOverlays(route = vm.route, markers = vm.markers + listOfNotNull(vm.selectedMarker), myLocation = vm.lastLocation?.let { it.latitude to it.longitude })
             }
             LaunchedEffect(mapState) { vm.mapState = mapState }
             MapScreen(
@@ -524,17 +524,15 @@ private fun HomeContent(
                     }
                     vm.categoryResults.isNotEmpty() -> {
                         Text("${vm.categoryResults.size} résultats", style = MaterialTheme.typography.titleLarge)
-                        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                            items(vm.categoryResults, key = { it.id }) { r ->
-                                ListItem(
-                                    headlineContent = { Text(r.name.ifBlank { r.city }) },
-                                    supportingContent = {
-                                        Text(listOf(r.street, r.city).filter { it.isNotBlank() }.joinToString(", "))
-                                    },
-                                    leadingContent = { Icon(Icons.Default.LocationOn, contentDescription = null) },
-                                    modifier = Modifier.clickable { vm.selectResult(r) }
-                                )
-                            }
+                        vm.categoryResults.forEach { r ->
+                            ListItem(
+                                headlineContent = { Text(r.name.ifBlank { r.city }) },
+                                supportingContent = {
+                                    Text(listOf(r.street, r.city).filter { it.isNotBlank() }.joinToString(", "))
+                                },
+                                leadingContent = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                                modifier = Modifier.clickable { vm.selectResult(r) }
+                            )
                         }
                     }
                     else -> {

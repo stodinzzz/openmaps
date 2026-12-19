@@ -43,7 +43,9 @@ class PhotonSearchRepository(
                 category = categoryOf(props),
                 osmType = props.optString("osm_type", ""),
                 osmId = props.optString("osm_id", ""),
-                postcode = props.optString("postcode", "")
+                postcode = props.optString("postcode", ""),
+                osmKey = props.optString("osm_key", ""),
+                osmValue = props.optString("osm_value", "")
             )
         }
 
@@ -94,7 +96,9 @@ class PhotonSearchRepository(
                         category = categoryOf(props),
                         osmType = props.optString("osm_type", ""),
                         osmId = props.optString("osm_id", ""),
-                        postcode = props.optString("postcode", "")
+                        postcode = props.optString("postcode", ""),
+                        osmKey = props.optString("osm_key", ""),
+                        osmValue = props.optString("osm_value", "")
                     )
                 )
             }

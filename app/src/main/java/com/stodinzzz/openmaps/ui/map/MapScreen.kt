@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import com.stodinzzz.openmaps.R
 import org.maplibre.compose.interaction.ClickResult
@@ -35,6 +36,24 @@ fun MapScreen(
                 val d = ContextCompat.getDrawable(context, R.drawable.ic_pin)!!
                 d.setBounds(0, 0, size, size)
                 d.draw(android.graphics.Canvas(bmp))
+                ResolvedStyleImage.fromBitmap(bmp.asImageBitmap())
+            } else if (request.id.startsWith("cat_")) {
+                // Icône de catégorie : cercle coloré + pictogramme (emoji système, pas d'asset Google)
+                val icon = iconByKey(request.id.removePrefix("cat_"))
+                val size = 96
+                val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(bmp)
+                val circle = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = icon.color.hashCode() // placeholder, remplacé ci-dessous
+                }
+                circle.color = icon.color.value.toLong().toInt()
+                canvas.drawCircle(48f, 48f, 46f, circle)
+                val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 56f
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+                val fm = tp.fontMetrics
+                canvas.drawText(icon.emoji, 48f, 48f - (fm.ascent + fm.descent) / 2f, tp)
                 ResolvedStyleImage.fromBitmap(bmp.asImageBitmap())
             } else {
                 ResolvedStyleImage.fromBitmap(ImageBitmap(1, 1))

@@ -91,9 +91,19 @@ class HomeViewModel(
     @Volatile
     var mapState: MapState? = null
 
-    /** Positions des résultats à afficher en markers sur la carte. */
-    val markers: List<Pair<Double, Double>>
-        get() = (results + categoryResults).map { it.latitude to it.longitude }
+    /** Résultats à afficher en markers sur la carte (icône par catégorie). */
+    val markers: List<com.stodinzzz.openmaps.ui.map.MapMarker>
+        get() = (results + categoryResults).map {
+            com.stodinzzz.openmaps.ui.map.MapMarker(
+                it.latitude, it.longitude,
+                com.stodinzzz.openmaps.ui.map.iconFor(it.osmKey, it.osmValue, it.category).key
+            )
+        }
+    /** Marker du lieu sélectionné (grosse pin). */
+    val selectedMarker: com.stodinzzz.openmaps.ui.map.MapMarker?
+        get() = selectedResult?.let {
+            com.stodinzzz.openmaps.ui.map.MapMarker(it.latitude, it.longitude, "pin")
+        }
 
     fun onCameraMoved(lat: Double, lon: Double, zoom: Double) {
         cameraLat = lat; cameraLon = lon; cameraZoom = zoom
