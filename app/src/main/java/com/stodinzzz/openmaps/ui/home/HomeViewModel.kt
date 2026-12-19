@@ -46,6 +46,11 @@ class HomeViewModel(
     init {
         history.addAll(historyStore?.all() ?: emptyList())
         favorites.addAll(favoritesStore?.all() ?: emptyList())
+        scope.launch {
+            cityName = try {
+                search.reverse(cameraLat, cameraLon)?.city?.ifBlank { "" } ?: ""
+            } catch (e: Exception) { "" }
+        }
     }
 
     fun isFavorite(id: String): Boolean = favorites.any { it.id == id }
@@ -69,6 +74,7 @@ class HomeViewModel(
     var route by mutableStateOf<Route?>(null)
     var busy by mutableStateOf(false)
     var statusMessage by mutableStateOf<String?>(null)
+    var cityName by mutableStateOf("")
 
     var cameraLat = 43.6108
     var cameraLon = 4.8357

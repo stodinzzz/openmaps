@@ -665,7 +665,7 @@ private fun HomeContent(
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                         }
-                        Text("Explorer autour de Marseille", style = MaterialTheme.typography.titleLarge)
+                        Text("Explorer autour de ${vm.cityName.ifBlank { "ici" }}", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             vm.statusMessage ?: "Restaurants, cafés et plus à proximité",
