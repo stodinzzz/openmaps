@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import com.stodinzzz.openmaps.core.routing.Route
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.sources.GeoJsonData
@@ -37,7 +38,8 @@ private fun pointsToGeoJson(points: List<Pair<Double, Double>>): String {
 @Composable
 fun MapOverlays(
     route: Route?,
-    markers: List<Pair<Double, Double>>
+    markers: List<Pair<Double, Double>>,
+    myLocation: Pair<Double, Double>? = null
 ) {
     val routeGeoJson = remember(route) { routeToGeoJson(route) }
     val routeSource = rememberGeoJsonSource(GeoJsonData.JsonString(routeGeoJson))
@@ -67,4 +69,27 @@ fun MapOverlays(
         iconSize = const(1.4f),
         visible = markers.isNotEmpty()
     )
+
+    // Point bleu "ma position"
+    if (myLocation != null) {
+        val (lat, lon) = myLocation
+        val locJson = """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[$lon,$lat]}}]}"""
+        val locSource = rememberGeoJsonSource(GeoJsonData.JsonString(locJson))
+        CircleLayer(
+            id = "my-location-halo",
+            source = locSource,
+            radius = const(14.dp),
+            color = const(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            visible = true
+        )
+        CircleLayer(
+            id = "my-location-dot",
+            source = locSource,
+            radius = const(7.dp),
+            color = const(MaterialTheme.colorScheme.primary),
+            strokeColor = const(Color.White),
+            strokeWidth = const(2.5.dp),
+            visible = true
+        )
+    }
 }

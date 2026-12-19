@@ -234,6 +234,8 @@ class HomeViewModel(
             startLat = last.latitude
             startLon = last.longitude
         }
+        // Si la position est déjà connue, recentre immédiatement
+        lastLocation?.let { moveCamera(it.latitude, it.longitude, 15.0) }
     }
 
     fun routeToSelected() {

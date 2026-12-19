@@ -183,7 +183,7 @@ fun HomeScreen() {
                 )
             ) {
                 // styleContent : les couches custom (route + markers) vivent ici
-                MapOverlays(route = vm.route, markers = vm.markers)
+                MapOverlays(route = vm.route, markers = vm.markers, myLocation = vm.lastLocation?.let { it.latitude to it.longitude })
             }
             LaunchedEffect(mapState) { vm.mapState = mapState }
             MapScreen(
